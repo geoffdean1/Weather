@@ -8,22 +8,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Weather">
+<meta name="apple-mobile-web-app-title" content="Weather Eye">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Weather</title>
+<title>Weather Eye</title>
 <style>
 :root{
   color-scheme:light;
   --bg:#f3f3f1; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e3e2de; --track:#ecebe7;
   --s1:#2a78d6; --s1-soft:#cde2fb; --s2:#eb6834; --night:rgba(11,11,11,.06);
+  --r0:#cde2fb; --r1:#8fbbf0; --r2:#2a78d6; --r3:#12437f;   /* rain amount: pale = trace ... dark = heavy */
 }
 @media (prefers-color-scheme: dark){
   :root{
     color-scheme:dark;
     --bg:#101010; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --line:#2e2d2b; --track:#252523;
     --s1:#3987e5; --s1-soft:#184f95; --s2:#d95926; --night:rgba(255,255,255,.06);
+    --r0:#1d3556; --r1:#2d62a8; --r2:#3987e5; --r3:#9cc9ff;
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -72,7 +74,11 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
   background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
 .col.night .bw{background-color:var(--night)}
 .col.night .bw{background-image:linear-gradient(var(--line),var(--line));background-size:100% 1px;background-position:0 50%;background-repeat:no-repeat}
-.col .bar{background:var(--s1);border-radius:4px 4px 0 0;min-height:0}
+.col .bar{background:var(--r0);box-shadow:inset 0 0 0 1.5px var(--s1);border-radius:4px 4px 0 0;min-height:0}
+.r0{background:var(--r0)}.r1{background:var(--r1)}.r2{background:var(--r2)}.r3{background:var(--r3)}
+.col .bar.r0{background:var(--r0)}.col .bar.r1{background:var(--r1)}.col .bar.r2{background:var(--r2)}.col .bar.r3{background:var(--r3)}
+.rl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin-top:8px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px;box-shadow:inset 0 0 0 1.5px var(--s1)}
 .col .pv{font-size:10px;color:var(--ink2);text-align:center;height:13px;line-height:13px;overflow:visible;white-space:nowrap;letter-spacing:-.04em}
 .col .ag{margin-top:3px;height:18px;border-radius:3px;font-size:10.5px;line-height:18px;text-align:center;color:var(--ink);background:var(--track);position:relative;overflow:hidden}
 .col .ag i{position:absolute;inset:0;background:var(--s1);opacity:var(--a)}
@@ -148,7 +154,7 @@ nav button[aria-selected=true]{color:var(--ink);background:var(--surface);box-sh
 </head>
 <body>
 <header>
-  <div class="t"><h1>Weather</h1><button class="place" id="btn-place" aria-label="Choose place">📍 <span id="pname">…</span> ▾</button><div class="sub" id="sub">Loading…</div></div>
+  <div class="t"><h1>Weather Eye</h1><button class="place" id="btn-place" aria-label="Choose place">📍 <span id="pname">…</span> ▾</button><div class="sub" id="sub">Loading…</div></div>
   <button class="ib" id="btn-help" aria-label="How to read this app">?</button>
   <button class="ib" id="btn-ref" aria-label="Refresh">↻</button>
   <button class="ib" id="btn-set" aria-label="Settings">⚙︎</button>
@@ -189,7 +195,7 @@ nav button[aria-selected=true]{color:var(--ink);background:var(--surface);box-sh
   <h2>How to read this app</h2>
   <dl>
     <dt>“Right now” box</dt><dd>Says whether rain is likely this hour and when it should start or stop. It comes from forecasts, not a rain gauge, so it can be wrong about the exact minute.</dd>
-    <dt>Blue bars</dt><dd>Chance of rain in each hour, from the National Weather Service. If that is unavailable (outside the US, or an outage), it is the share of models showing rain. Slide your finger across the bars to read any hour.</dd>
+    <dt>Bars</dt><dd>Height is the chance of rain in each hour, from the National Weather Service. Color is how much rain the models expect that hour: pale is a trace, then light, moderate and heavy, getting darker in light mode and brighter in dark mode (see the key under the chart). If that is unavailable (outside the US, or an outage), it is the share of models showing rain. Slide your finger across the bars to read any hour.</dd>
     <dt>Numbers under the bars</dt><dd>How many of the 4 weather models (GFS, ECMWF, ICON, GEM) show rain that hour.</dd>
     <dt>Agreement</dt><dd>High: the models say the same thing (all rain or all dry). Medium: most agree, one differs. Low: they are split, so treat whether it rains as uncertain.</dd>
     <dt>What counts as rain</dt><dd>An hour counts as rain if the NWS chance is 40% or more, or at least 2 models show rain, or the models average 0.03 in/hr or more. Rain hours with a gap of one hour or less are joined into one stretch.</dd>
@@ -375,6 +381,8 @@ function findWindows(hrs, pred) {
     peak: Math.max(...w.h.map(h => h.pop)), amt: sum(w.h.map(h => h.amt)),
     wet: Math.max(...w.h.map(h => h.wet)), n: Math.max(...w.h.map(h => h.n))}));
 }
+const amtLv = a => a < 0.01 ? 0 : a <= 0.10 ? 1 : a <= 0.30 ? 2 : 3;
+const AMT_WORD = ['trace or none', 'light', 'moderate', 'heavy'];
 const rainPred = h => h.pop >= 40 || h.wet >= 2 || h.amt >= 0.03;
 const rainingNow = h => h.wet >= 2 || h.amt >= 0.03;
 // ref = the date "today" is measured from; allowNow = say "now" when the window starts this hour
@@ -522,11 +530,12 @@ function renderToday() {
     : '<p class="day" style="margin:0">No rain expected in the next 24 hours.</p>') + `</div>`;
   h += `<div class="card"><h2>Next 24 hours</h2><div class="tl" id="tl">` + next.map((x, i) => {
     const frac = x.n ? x.wet / x.n : 0;
-    return `<button class="col${x.night ? ' night' : ''}" data-i="${i}" aria-label="${fmtHour(x.d)}: ${x.pop}% chance, ${x.wet} of ${x.n} models show rain">
-      <span class="pv">${x.pop >= 30 ? x.pop : ''}</span><span class="bw"><span class="bar" style="height:${x.pop}%"></span></span>
+    return `<button class="col${x.night ? ' night' : ''}" data-i="${i}" aria-label="${fmtHour(x.d)}: ${x.pop}% chance, ${AMT_WORD[amtLv(x.amt)]} rain expected, ${x.wet} of ${x.n} models show rain">
+      <span class="pv">${x.pop >= 30 ? x.pop : ''}</span><span class="bw"><span class="bar r${amtLv(x.amt)}" style="height:${x.pop}%"></span></span>
       <span class="ag" style="--a:${frac.toFixed(2)}"><i></i><span>${x.wet || ''}</span></span><span class="hl">${i % 3 === 0 ? fmtHourS(x.d) : ''}</span></button>`;
-  }).join('') + `</div><div class="readout" id="tl-read" aria-live="polite"></div>
-    <div class="cap">Slide a finger across the bars to read any hour. Bars: chance of rain each hour (${popNote}). Row below: how many of the ${MODELS.length} models show rain that hour. Shaded = night.</div></div>`;
+  }).join('') + `</div><div class="rl" aria-label="Bar color key"><span><i class="sw r0"></i>Trace</span><span><i class="sw r1"></i>Light</span><span><i class="sw r2"></i>Moderate</span><span><i class="sw r3"></i>Heavy</span></div>
+    <div class="readout" id="tl-read" aria-live="polite"></div>
+    <div class="cap">Slide a finger across the bars to read any hour. Bar height: chance of rain that hour (${popNote}). Bar color: how much rain the models expect that hour, on average. Trace is under 0.01 in/hr, light up to 0.10, moderate 0.11 to 0.30, heavy over 0.30 inches per hour. Row below: how many of the ${MODELS.length} models show rain that hour. Shaded = night.</div></div>`;
   h += `<div class="card"><h2>7-day outlook</h2>` + days.slice(0, 7).map((d, i) => {
     const wet = d.rain >= WET_DAY;
     return `<div class="drow"><div class="dn">${i === 0 ? 'Today' : DOW[d.d.getDay()]}<small>${d.d.getMonth() + 1}/${d.d.getDate()}</small></div><div style="font-size:20px">${skyIcon(d.cloud, wet ? d.rain : 0)}</div>
@@ -539,7 +548,7 @@ function renderToday() {
   const sel = i => {
     cols.forEach(c => c.classList.remove('sel')); cols[i].classList.add('sel');
     const x = next[i];
-    rd.textContent = `${i === 0 ? 'Now' : DOW[x.d.getDay()] + ' ' + fmtHour(x.d)}: ${x.pop}% chance of rain · about ${inch(x.amt)} in · ${x.wet} of ${x.n} models show rain${x.temp != null ? ' · ' + Math.round(x.temp) + '°' : ''}`;
+    rd.textContent = `${i === 0 ? 'Now' : DOW[x.d.getDay()] + ' ' + fmtHour(x.d)}: ${x.pop}% chance of rain · about ${inch(x.amt)} in (${AMT_WORD[amtLv(x.amt)]}) · ${x.wet} of ${x.n} models show rain${x.temp != null ? ' · ' + Math.round(x.temp) + '°' : ''}`;
   };
   const fromX = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(next.length - 1, Math.floor((e.clientX - r.left) / r.width * next.length))); };
   tl.addEventListener('pointerdown', e => sel(fromX(e)));
