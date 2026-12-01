@@ -1,6 +1,6 @@
 // App-shell cache only. Weather/tide data always comes live from the network
 // (the app keeps its own last-good copy in localStorage for offline viewing).
-const CACHE = 'harbor-weather-v3';
+const CACHE = 'harbor-weather-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

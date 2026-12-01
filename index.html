@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Harbor Weather">
+<meta name="apple-mobile-web-app-title" content="Weather">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Harbor Weather</title>
+<title>Weather</title>
 <style>
 :root{
   color-scheme:light;
@@ -134,11 +134,21 @@ nav button[aria-selected=true]{color:var(--ink);background:var(--surface);box-sh
 .btn{border:0;border-radius:12px;padding:12px;font:inherit;font-weight:600;background:var(--track);color:var(--ink)}
 .btn.p{background:var(--s1);color:#fff}
 .err{color:var(--ink)}
+.place{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;font-weight:600;padding:6px 12px;margin:2px 0 3px;border-radius:16px;box-shadow:0 0 0 1px var(--line);max-width:100%}
+.place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow{display:flex;gap:8px;align-items:stretch;margin:8px 0}
+.prow .pgo{flex:1;text-align:left;border:0;border-radius:12px;padding:10px 12px;background:var(--track);color:var(--ink);font:inherit;min-width:0}
+.prow.on .pgo{box-shadow:0 0 0 2px var(--s1)}
+.pgo b{display:block;font-size:16px}
+.pgo small{display:block;color:var(--ink2);font-size:12.5px}
+.prow .pedit{border:0;border-radius:12px;padding:0 14px;background:var(--track);color:var(--ink);font:inherit;font-size:14px}
+.sres{display:block;width:100%;text-align:left;border:0;border-radius:10px;padding:9px 10px;margin-top:6px;background:var(--track);color:var(--ink);font:inherit;font-size:14.5px}
+.sres small{display:block;color:var(--ink2);font-size:12.5px}
 </style>
 </head>
 <body>
 <header>
-  <div class="t"><h1>Harbor Weather</h1><div class="sub" id="sub">Loading…</div></div>
+  <div class="t"><h1>Weather</h1><button class="place" id="btn-place" aria-label="Choose place">📍 <span id="pname">…</span> ▾</button><div class="sub" id="sub">Loading…</div></div>
   <button class="ib" id="btn-help" aria-label="How to read this app">?</button>
   <button class="ib" id="btn-ref" aria-label="Refresh">↻</button>
   <button class="ib" id="btn-set" aria-label="Settings">⚙︎</button>
@@ -154,24 +164,36 @@ nav button[aria-selected=true]{color:var(--ink);background:var(--surface);box-sh
   <button role="tab" data-tab="tides" aria-selected="false"><span>≋</span>Tides</button>
   <button role="tab" data-tab="sea" aria-selected="false"><span>⚑</span>Wind &amp; Swell</button>
 </nav>
-<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Settings"><div class="in">
-  <h2>Settings</h2>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Edit place"><div class="in">
+  <h2 id="s-title">Edit place</h2>
+  <label>Find a place by name</label>
+  <div class="row"><input id="s-q" type="search" placeholder="City, harbor, beach…" enterkeyhint="search"><button class="btn" id="s-find" style="flex:0 0 auto">Search</button></div>
+  <div id="s-results"></div>
   <label>Place name</label><input id="s-name">
   <div class="row"><div><label>Latitude</label><input id="s-lat" inputmode="decimal"></div><div><label>Longitude</label><input id="s-lon" inputmode="decimal"></div></div>
-  <button class="btn" id="s-geo" style="width:100%;margin-top:8px">Use my current location</button>
-  <div class="row"><div><label>Ocean point lat (swell)</label><input id="s-mlat" inputmode="decimal"></div><div><label>Ocean point lon</label><input id="s-mlon" inputmode="decimal"></div></div>
-  <label>NOAA tide station ID</label><input id="s-station" inputmode="numeric">
+  <button class="btn" id="s-geo" style="width:100%;margin-top:8px">Fill in my current location</button>
+  <div class="row"><div><label>Swell point lat (optional)</label><input id="s-mlat" inputmode="decimal"></div><div><label>Swell point lon</label><input id="s-mlon" inputmode="decimal"></div></div>
+  <label>NOAA tide station ID (US only, optional)</label><input id="s-station" inputmode="numeric">
   <div class="cap" id="s-msg" role="status"></div>
-  <div class="row" style="margin-top:16px"><button class="btn" id="s-reset">Reset to Beacon Bay</button><button class="btn" id="s-cancel">Cancel</button><button class="btn p" id="s-save">Save</button></div>
+  <div class="row" style="margin-top:16px"><button class="btn" id="s-del">Delete</button><button class="btn" id="s-cancel">Cancel</button><button class="btn p" id="s-save">Save</button></div>
+</div></div>
+<div id="places" class="sheet" role="dialog" aria-modal="true" aria-label="Places"><div class="in">
+  <h2>Places</h2>
+  <div id="p-list"></div>
+  <button class="btn" id="p-add" style="width:100%;margin-top:10px">+ Add a place</button>
+  <button class="btn" id="p-gps" style="width:100%;margin-top:8px">📍 Use my GPS location</button>
+  <div class="cap" id="p-msg" role="status"></div>
+  <button class="btn p" id="p-close" style="width:100%;margin-top:12px">Done</button>
 </div></div>
 <div id="help" class="sheet" role="dialog" aria-modal="true" aria-label="How to read this app"><div class="in help">
   <h2>How to read this app</h2>
   <dl>
     <dt>“Right now” box</dt><dd>Says whether rain is likely this hour and when it should start or stop. It comes from forecasts, not a rain gauge, so it can be wrong about the exact minute.</dd>
-    <dt>Blue bars</dt><dd>Chance of rain in each hour, from the National Weather Service. If that is unavailable, it is the share of models showing rain. Slide your finger across the bars to read any hour.</dd>
+    <dt>Blue bars</dt><dd>Chance of rain in each hour, from the National Weather Service. If that is unavailable (outside the US, or an outage), it is the share of models showing rain. Slide your finger across the bars to read any hour.</dd>
     <dt>Numbers under the bars</dt><dd>How many of the 4 weather models (GFS, ECMWF, ICON, GEM) show rain that hour.</dd>
     <dt>Agreement</dt><dd>High: the models say the same thing (all rain or all dry). Medium: most agree, one differs. Low: they are split, so treat whether it rains as uncertain.</dd>
     <dt>What counts as rain</dt><dd>An hour counts as rain if the NWS chance is 40% or more, or at least 2 models show rain, or the models average 0.03 in/hr or more. Rain hours with a gap of one hour or less are joined into one stretch.</dd>
+    <dt>Places</dt><dd>Tap the place name at the top to switch places, add one by name, or use your GPS location. Each place keeps its own tide station.</dd>
     <dt>Tides</dt><dd>NOAA predictions for the harbor mouth. Inside Beacon Bay the times run a few minutes later. “Near slack” means the water is barely moving.</dd>
     <dt>Wind &amp; swell</dt><dd>Wind is the average of the 4 models. Swell is a computer model at an ocean point, not a buoy reading.</dd>
   </dl>
@@ -183,7 +205,6 @@ nav button[aria-selected=true]{color:var(--ink);background:var(--surface);box-sh
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const DEF = {name:'Beacon Bay', lat:33.607, lon:-117.895, mlat:33.57, mlon:-117.97, station:'9410580'};
-const TZ = 'America/Los_Angeles';
 const MODELS = [['gfs_seamless','GFS'],['ecmwf_ifs025','ECMWF'],['icon_seamless','ICON'],['gem_seamless','GEM']];
 const WET_HR = 0.01;   // in/hr a model must show to count as "raining that hour"
 const WET_DAY = 0.04;  // in/day (~1 mm) a model must show to count as a "rain day"
@@ -193,9 +214,19 @@ const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW',
 /* ---------- storage ---------- */
 const load = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let S = Object.assign({}, DEF, load('hw_settings') || {});
-let D = Object.assign({fc:null, nws:null, marine:null, tides:null, t:{}}, load('hw_cache') || {});
+const freshD = () => ({fc:null, nws:null, marine:null, tides:null, t:{}});
+// saved places; an older single saved place (hw_settings) becomes the first one
+let places = load('hw_places');
+if (!Array.isArray(places) || !places.length) places = [Object.assign({id:'p1'}, DEF, load('hw_settings') || {})];
+places = places.map(p => Object.assign({gps:false, station:''}, p));
+let activeId = load('hw_place');
+if (!places.some(p => p.id === activeId)) activeId = places[0].id;
+let S = Object.assign({}, DEF, places.find(p => p.id === activeId));   // the active place
+let D = Object.assign(freshD(), load('hw_cache') || {});               // saved data of the active place
+let PC = load('hw_pc') || {};                                          // saved data of the other places
 let stale = {};
+let noNWS = false;
+let gen = 0;
 let tab = (load('hw_tab') || 'today');
 let tideDay = 0;
 let derived = null;
@@ -221,6 +252,10 @@ const circMean = a => { const v = a.filter(x => x != null); if (!v.length) retur
 const pick = (o, base) => o ? (o[base] || o[Object.keys(o).find(k => k.startsWith(base + '_'))]) : null;
 const inch = v => v < 0.005 ? '0.00' : v.toFixed(2);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Times from the forecast are the place's own clock. "wall" ms = a timestamp whose device-local reading equals the place's clock.
+const devOff = () => new Date().getTimezoneOffset() * 60000;
+const placeOffMs = () => (D.fc && D.fc.utc_offset_seconds != null ? D.fc.utc_offset_seconds * 1000 : -devOff());
+const wallNow = () => Date.now() + placeOffMs() + devOff();
 const dotsOf = l => '●'.repeat(l) + '○'.repeat(3 - l);
 
 async function getJSON(url, ms = 15000) {
@@ -235,7 +270,7 @@ async function getJSON(url, ms = 15000) {
 async function fetchForecast() {
   const ms = MODELS.map(m => m[0]).join(',');
   const base = `https://api.open-meteo.com/v1/forecast?latitude=${S.lat}&longitude=${S.lon}` +
-    `&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=${encodeURIComponent(TZ)}&forecast_days=7`;
+    `&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7`;
   const hv = 'temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m';
   const tiers = [
     `${base}&hourly=${hv}&daily=sunrise,sunset&models=${ms}`,            // full: 4 models + sunrise/sunset
@@ -258,7 +293,9 @@ async function fetchNWS() {
   const g = load('hw_grid');
   let url = g && g.key === key ? g.url : null;
   if (!url) {
-    const p = await getJSON(`https://api.weather.gov/points/${key}`);
+    let p;
+    try { p = await getJSON(`https://api.weather.gov/points/${key}`); }
+    catch (e) { if (/^HTTP 404/.test(e.message)) { const x = new Error('no NWS coverage here'); x.nocover = true; throw x; } throw e; }
     url = p.properties.forecastHourly; save('hw_grid', {key, url});
   }
   const f = await getJSON(url);
@@ -267,13 +304,13 @@ async function fetchNWS() {
 async function fetchMarine() {
   const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${S.mlat}&longitude=${S.mlon}` +
     `&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction` +
-    `&length_unit=imperial&timezone=${encodeURIComponent(TZ)}&forecast_days=7`;
+    `&length_unit=imperial&timezone=auto&forecast_days=7`;
   const j = await getJSON(url);
   if (!j.hourly || !j.hourly.time) throw new Error('bad marine');
   return j;
 }
 async function fetchTides() {
-  const a = new Date(); a.setDate(a.getDate() - 1); const b = new Date(); b.setDate(b.getDate() + 5);
+  const a = new Date(wallNow()); a.setDate(a.getDate() - 1); const b = new Date(wallNow()); b.setDate(b.getDate() + 6);
   const url = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=HarborWeatherPWA` +
     `&begin_date=${ymd(a)}&end_date=${ymd(b)}&datum=MLLW&station=${encodeURIComponent(S.station)}` +
     `&time_zone=lst_ldt&units=english&interval=hilo&format=json`;
@@ -286,7 +323,8 @@ async function fetchTides() {
 function processForecast(fc, nws) {
   const H = fc.hourly, n = H.time.length;
   const arr = (v, m) => H[`${v}_${m}`] || (m === MODELS[0][0] && !H[`${v}_${m}`] && !Object.keys(H).some(k => k.startsWith(v + '_')) ? H[v] : null) || null;
-  const popMap = new Map(); (nws || []).forEach(p => popMap.set(Math.round(p.ms / 3600000), p.pop));
+  const toWall = ms => ms + (fc.utc_offset_seconds != null ? fc.utc_offset_seconds * 1000 : -devOff()) + devOff();
+  const popMap = new Map(); (nws || []).forEach(p => popMap.set(Math.round(toWall(p.ms) / 3600000), p.pop));
   const sr = pick(fc.daily, 'sunrise') || [], ss = pick(fc.daily, 'sunset') || [], dd = (fc.daily && fc.daily.time) || [];
   const sun = {}; dd.forEach((d, i) => { if (sr[i] && ss[i]) sun[d] = {sr: parseLocal(sr[i]).getTime(), ss: parseLocal(ss[i]).getTime()}; });
   const hrs = [];
@@ -454,6 +492,7 @@ function banner() {
   Object.keys(stale).forEach(k => { if (!stale[k]) return; failed = true;
     const why = typeof stale[k] === 'string' ? stale[k] : '';
     n.push({msg: D[k] ? `${names[k]}: couldn’t update. Showing what was saved ${ago(D.t[k])}.` : `${names[k]}: not available right now.`, why}); });
+  if (noNWS) n.push({msg: 'Rain chances here come from the weather models only. The US National Weather Service covers the US, so its chances aren’t available at this place.'});
   if (D.fc && D.fc._tier > 0 && !stale.fc) n.push({msg: D.fc._tier === 3 ? 'Only one weather model could be loaded, so model agreement isn’t available.' : 'Running in reduced mode (some forecast fields unavailable).'});
   $('#notes').innerHTML = n.map(x => `<div class="note">${esc(x.msg)}${x.why ? `<small>Technical detail: ${esc(x.why)}</small>` : ''}</div>`).join('') +
     (failed ? '<button class="btn" id="retry">Try again</button>' : '');
@@ -461,7 +500,7 @@ function banner() {
 function renderToday() {
   const el = $('#v-today');
   if (!derived) { el.innerHTML = `<div class="card"><h2>Forecast</h2><p class="err">${stale.fc ? 'Couldn’t load the forecast. Check your connection, then tap “Try again” above or ↻.' : 'Loading…'}</p></div>`; return; }
-  const {hrs, days} = derived, now = Date.now();
+  const {hrs, days} = derived, now = wallNow();
   let i0 = hrs.findIndex(h => h.ms >= floorHour(now)); if (i0 < 0) i0 = 0;
   const next = hrs.slice(i0, i0 + 24), cur = next[0];
   const hl = buildHeadline(next), t0 = days.find(d => d.date === cur.date) || days[0];
@@ -511,8 +550,9 @@ function renderToday() {
 
 function renderTides() {
   const el = $('#v-tides'), ev = D.tides;
+  if (!S.station) { el.innerHTML = `<div class="card"><h2>Tides</h2><p class="headline" style="margin-top:0;font-size:18px">No tide station for this place yet.</p><p class="day">NOAA tide predictions cover the US coastline and many Caribbean and Pacific islands. If ${esc(S.name)} is one of them, add a NOAA station ID with the gear ⚙︎. Otherwise tides aren’t available here.</p></div>`; return; }
   if (!ev || ev.length < 2) { el.innerHTML = `<div class="card"><h2>Tides</h2><p class="err">${stale.tides ? 'Tide data unavailable. Check the station ID in settings (⚙︎) or your connection.' : 'Loading…'}</p></div>`; return; }
-  const now = Date.now(), base = new Date(); base.setHours(0, 0, 0, 0);
+  const now = wallNow(), base = new Date(now); base.setHours(0, 0, 0, 0);
   const dayStart = new Date(base); dayStart.setDate(dayStart.getDate() + tideDay);
   const dayEnd = new Date(dayStart); dayEnd.setDate(dayEnd.getDate() + 1);
   const chips = [0, 1, 2, 3, 4].map(i => { const d = new Date(base); d.setDate(d.getDate() + i); return `<button class="chip" data-d="${i}" aria-pressed="${i === tideDay}">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DOW[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate()}</button>`; }).join('');
@@ -534,7 +574,7 @@ function renderTides() {
   }
   h += `<div class="card"><h2>${tideDay === 0 ? 'Today' : DOW[dayStart.getDay()]}: tide height (feet)</h2><div id="tide-chart"></div><div class="readout" id="tide-read" aria-live="polite">Touch the chart to read a time.</div>
     <div class="tlist">${evDay.map(e => `<div class="tev"><b>${e.type === 'H' ? '▲ HIGH' : '▼ LOW'}</b><span class="v">${e.v.toFixed(1)} ft</span> · ${fmtTime(new Date(e.ms))}</div>`).join('')}</div>
-    <div class="cap">NOAA predictions for station ${esc(S.station)} (Newport Bay Entrance, harbor mouth). Inside Beacon Bay, times run a few minutes later. Heights are measured from MLLW, the zero line NOAA uses. The curve between highs and lows is interpolated.</div></div>`;
+    <div class="cap">NOAA predictions for station ${esc(S.station)}${S.station === '9410580' ? ' (Newport Bay Entrance, harbor mouth). Inside Beacon Bay, times run a few minutes later.' : '. Times and heights are for that station, not necessarily your exact spot.'} Heights are measured from MLLW, the zero line NOAA uses. The curve between highs and lows is interpolated.</div></div>`;
   el.innerHTML = h;
   el.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { tideDay = +b.dataset.d; renderTides(); }));
   // chart
@@ -555,8 +595,9 @@ function renderTides() {
 
 function renderSea() {
   const el = $('#v-sea');
+  el._wind = null; el._sea = null;   // charts from a previously shown place must not be reused
   if (!derived && !D.marine) { el.innerHTML = `<div class="card"><h2>Wind &amp; swell</h2><p class="err">${stale.fc ? 'Data unavailable. Tap ↻ to retry.' : 'Loading…'}</p></div>`; return; }
-  const now = Date.now(), t0 = floorHour(now);
+  const now = wallNow(), t0 = floorHour(now);
   const wh = derived ? derived.hrs.filter(h => h.ms >= t0).slice(0, 48) : [];
   let mh = [];
   if (D.marine) {
@@ -607,7 +648,8 @@ function renderSea() {
 
 function renderSub() {
   const t = D.t.fc;
-  $('#sub').textContent = `${S.name} · ${t ? 'updated ' + ago(t) : (busy ? 'loading…' : 'forecast not loaded')}`;
+  $('#pname').textContent = S.name;
+  $('#sub').textContent = t ? 'updated ' + ago(t) : (busy ? 'loading…' : 'forecast not loaded');
 }
 function renderAll() { renderSub(); banner(); renderToday(); renderTides(); renderSea(); }
 
@@ -615,10 +657,13 @@ function renderAll() { renderSub(); banner(); renderToday(); renderTides(); rend
 let busy = false;
 async function refresh() {
   if (busy) return; busy = true; $('#btn-ref').classList.add('spin');
-  const jobs = {fc: fetchForecast(), nws: fetchNWS(), marine: fetchMarine(), tides: fetchTides()};
+  const myGen = gen;
+  const jobs = {fc: fetchForecast(), nws: fetchNWS(), marine: fetchMarine(), tides: S.station ? fetchTides() : Promise.resolve(null)};
   const keys = Object.keys(jobs), res = await Promise.allSettled(keys.map(k => jobs[k]));
+  if (myGen !== gen) return;   // the place changed while loading; the new place runs its own refresh
   res.forEach((r, i) => { const k = keys[i];
-    if (r.status === 'fulfilled') { D[k] = r.value; D.t[k] = Date.now(); stale[k] = false; }
+    if (r.status === 'fulfilled') { D[k] = r.value; D.t[k] = Date.now(); stale[k] = false; if (k === 'nws') noNWS = false; }
+    else if (k === 'nws' && r.reason && r.reason.nocover) { D.nws = null; delete D.t.nws; stale.nws = false; noNWS = true; }
     else stale[k] = (r.reason && (r.reason.message || String(r.reason))) || 'unknown error'; });
   save('hw_cache', D); rebuild(); renderAll();
   $('#btn-ref').classList.remove('spin'); busy = false;
@@ -635,41 +680,128 @@ function setTab(t) {
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 $('#btn-ref').addEventListener('click', refresh);
 $('#notes').addEventListener('click', e => { if (e.target.id === 'retry') refresh(); });
-const sheet = $('#sheet'), help = $('#help');
+const sheet = $('#sheet'), help = $('#help'), plsheet = $('#places');
 const msg = t => { $('#s-msg').textContent = t || ''; };
-const fillSheet = (v = S) => { $('#s-name').value = v.name; $('#s-lat').value = v.lat; $('#s-lon').value = v.lon; $('#s-mlat').value = v.mlat; $('#s-mlon').value = v.mlon; $('#s-station').value = v.station; };
-$('#btn-set').addEventListener('click', () => { fillSheet(); msg(''); sheet.classList.add('on'); });
+const km = (a, b, c, d) => { const r = x => x * Math.PI / 180, h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const latestT = d => Math.max(0, ...Object.values((d && d.t) || {}));
+function persistPlaces() { save('hw_places', places); save('hw_place', activeId); save('hw_settings', {name: S.name, lat: S.lat, lon: S.lon, mlat: S.mlat, mlon: S.mlon, station: S.station}); }
+function trimPC() { const ids = Object.keys(PC); if (ids.length > 5) { ids.sort((a, b) => latestT(PC[a]) - latestT(PC[b])); ids.slice(0, ids.length - 5).forEach(k => delete PC[k]); } }
+function applyActive() {   // make the active place the one on screen, and load it
+  S = Object.assign({}, DEF, places.find(x => x.id === activeId));
+  gen++; busy = false; $('#btn-ref').classList.remove('spin');
+  stale = {}; noNWS = false; tideDay = 0; derived = null;
+  trimPC(); persistPlaces(); save('hw_cache', D); save('hw_pc', PC);
+  rebuild(); renderAll(); window.scrollTo(0, 0); refresh();
+}
+function switchPlace(id) {
+  if (!places.some(x => x.id === id)) return;
+  if (id !== activeId) { const next = PC[id] || freshD(); PC[activeId] = D; delete PC[id]; D = next; activeId = id; }
+  applyActive();
+}
+function resetActiveData() { D = freshD(); stale = {}; noNWS = false; derived = null; save('hw_cache', D); }
+
+/* places list */
+function renderPlaces() {
+  $('#p-list').innerHTML = places.map(x => `<div class="prow${x.id === activeId ? ' on' : ''}"><button class="pgo" data-id="${esc(x.id)}"><b>${esc(x.name)}${x.gps ? ' (GPS)' : ''}</b><small>${(+x.lat).toFixed(2)}, ${(+x.lon).toFixed(2)} · ${x.station ? 'tides: station ' + esc(x.station) : 'no tide station'}</small></button><button class="pedit" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}">Edit</button></div>`).join('');
+}
+function openPlaces() { renderPlaces(); $('#p-msg').textContent = ''; plsheet.classList.add('on'); }
+$('#btn-place').addEventListener('click', openPlaces);
+$('#p-close').addEventListener('click', () => plsheet.classList.remove('on'));
+plsheet.addEventListener('click', e => { if (e.target === plsheet) plsheet.classList.remove('on'); });
+$('#p-list').addEventListener('click', e => {
+  const go = e.target.closest('.pgo'), ed = e.target.closest('.pedit');
+  if (go) { plsheet.classList.remove('on'); switchPlace(go.dataset.id); }
+  else if (ed) { plsheet.classList.remove('on'); openEditor(places.find(x => x.id === ed.dataset.id)); }
+});
+$('#p-add').addEventListener('click', () => { plsheet.classList.remove('on'); openEditor({id: uid(), name: '', lat: '', lon: '', mlat: '', mlon: '', station: ''}, true); });
+$('#p-gps').addEventListener('click', () => {
+  const m = $('#p-msg');
+  if (!navigator.geolocation) { m.textContent = 'This browser can’t share your location.'; return; }
+  m.textContent = 'Finding your location…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = +pos.coords.latitude.toFixed(4), lon = +pos.coords.longitude.toFixed(4);
+    const near = places.filter(x => !x.gps).map(x => ({x, d: km(+x.lat, +x.lon, lat, lon)})).sort((a, b) => a.d - b.d)[0];
+    if (near && near.d <= 25) { plsheet.classList.remove('on'); switchPlace(near.x.id); return; }   // close to a saved place: use it, with its tide station
+    let g = places.find(x => x.gps);
+    if (!g) { g = {id: 'gps', name: 'Current location', lat, lon, mlat: lat, mlon: lon, station: '', gps: true}; places.push(g); }
+    else if (km(+g.lat, +g.lon, lat, lon) > 5) {
+      Object.assign(g, {lat, lon, mlat: lat, mlon: lon, station: ''}); delete PC[g.id];
+      if (g.id === activeId) resetActiveData();
+    }
+    plsheet.classList.remove('on'); switchPlace(g.id);
+  }, err => { m.textContent = 'Couldn’t get your location. Allow location access for this app, or add the place by name.'; }, {timeout: 12000, maximumAge: 0});
+});
+
+/* place editor */
+let editing = null;
+const fillSheet = v => { $('#s-name').value = v.name; $('#s-lat').value = v.lat; $('#s-lon').value = v.lon; $('#s-mlat').value = v.mlat == null ? '' : v.mlat; $('#s-mlon').value = v.mlon == null ? '' : v.mlon; $('#s-station').value = v.station || ''; };
+function openEditor(v, isNew) {
+  editing = {id: v.id, isNew: !!isNew, gps: !!v.gps};
+  $('#s-title').textContent = isNew ? 'Add a place' : 'Edit place';
+  fillSheet(v); msg(''); $('#s-q').value = ''; $('#s-results').innerHTML = '';
+  $('#s-del').style.display = !isNew && places.length > 1 ? '' : 'none';
+  sheet.classList.add('on');
+}
+$('#btn-set').addEventListener('click', () => openEditor(places.find(x => x.id === activeId)));
 $('#s-cancel').addEventListener('click', () => sheet.classList.remove('on'));
-$('#s-reset').addEventListener('click', () => { fillSheet(DEF); msg('Beacon Bay values filled in. Tap Save to use them.'); });
+async function findPlace() {
+  const q = $('#s-q').value.trim(); if (q.length < 2) { msg('Type at least 2 letters.'); return; }
+  msg('Searching…'); $('#s-results').innerHTML = '';
+  try {
+    const j = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`, 10000);
+    const r = j.results || [];
+    msg(r.length ? 'Tap a result to fill it in.' : 'No matches. Try another spelling, or add a country.');
+    $('#s-results').innerHTML = r.map((x, i) => `<button class="sres" data-i="${i}">${esc(x.name)}<small>${esc([x.admin1, x.country].filter(Boolean).join(', '))} · ${(+x.latitude).toFixed(2)}, ${(+x.longitude).toFixed(2)}</small></button>`).join('');
+    $('#s-results').onclick = e => { const b = e.target.closest('.sres'); if (!b) return; const x = r[+b.dataset.i];
+      $('#s-name').value = x.name; $('#s-lat').value = (+x.latitude).toFixed(4); $('#s-lon').value = (+x.longitude).toFixed(4);
+      $('#s-mlat').value = ''; $('#s-mlon').value = ''; $('#s-station').value = ''; $('#s-results').innerHTML = '';
+      msg('Filled in. Tap Save. The tide station is cleared; add one if this is a US place.'); };
+  } catch (e) { msg('Couldn’t search right now (' + e.message + '). You can type latitude and longitude instead.'); }
+}
+$('#s-find').addEventListener('click', findPlace);
+$('#s-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findPlace(); } });
 $('#s-geo').addEventListener('click', () => {
   if (!navigator.geolocation) { msg('This browser can’t share your location.'); return; }
   msg('Finding your location…');
-  navigator.geolocation.getCurrentPosition(p => { $('#s-lat').value = p.coords.latitude.toFixed(4); $('#s-lon').value = p.coords.longitude.toFixed(4); $('#s-name').value = 'Current location'; msg('Location filled in. Tap Save to use it.'); },
-    () => msg('Couldn’t get your location. Allow location access for this app, or type the numbers.'));
+  navigator.geolocation.getCurrentPosition(p => { $('#s-lat').value = p.coords.latitude.toFixed(4); $('#s-lon').value = p.coords.longitude.toFixed(4); if (!$('#s-name').value.trim()) $('#s-name').value = 'Current location';
+    $('#s-mlat').value = ''; $('#s-mlon').value = ''; $('#s-station').value = ''; msg('Location filled in. Tap Save to use it. The tide station is cleared.'); },
+    () => msg('Couldn’t get your location. Allow location access for this app, or type the numbers.'), {timeout: 12000, maximumAge: 0});
 });
 $('#s-save').addEventListener('click', () => {
-  const n = id => parseFloat($(id).value);
-  const next = {name: $('#s-name').value.trim() || 'My location', lat: n('#s-lat'), lon: n('#s-lon'), mlat: n('#s-mlat'), mlon: n('#s-mlon'), station: $('#s-station').value.trim()};
-  if ([next.lat, next.lon, next.mlat, next.mlon].some(isNaN) || !next.station) { msg('Please fill in every field with numbers (and a station ID).'); return; }
-  if (Math.abs(next.lat) > 90 || Math.abs(next.mlat) > 90 || Math.abs(next.lon) > 180 || Math.abs(next.mlon) > 180) { msg('Latitude must be within ±90 and longitude within ±180.'); return; }
-  // saved forecast data is only cleared when the place actually changed (a rename keeps it)
-  const moved = ['lat', 'lon', 'mlat', 'mlon', 'station'].some(k => String(next[k]) !== String(S[k]));
-  S = next; save('hw_settings', S); sheet.classList.remove('on');
-  if (moved) { D = {fc: null, nws: null, marine: null, tides: null, t: {}}; save('hw_cache', D); derived = null; stale = {}; }
-  renderAll(); if (moved) refresh();
+  const num = id => parseFloat($(id).value), opt = (id, d) => $(id).value.trim() === '' ? d : parseFloat($(id).value);
+  const lat = num('#s-lat'), lon = num('#s-lon'), mlat = opt('#s-mlat', lat), mlon = opt('#s-mlon', lon);
+  const next = {id: editing.id, name: $('#s-name').value.trim() || 'My place', lat, lon, mlat, mlon, station: $('#s-station').value.trim(), gps: editing.gps};
+  if ([lat, lon, mlat, mlon].some(isNaN)) { msg('Please fill in latitude and longitude as numbers.'); return; }
+  if (Math.abs(lat) > 90 || Math.abs(mlat) > 90 || Math.abs(lon) > 180 || Math.abs(mlon) > 180) { msg('Latitude must be within ±90 and longitude within ±180.'); return; }
+  sheet.classList.remove('on');
+  if (editing.isNew) { places.push(next); switchPlace(next.id); return; }
+  const i = places.findIndex(x => x.id === next.id), old = places[i];
+  // saved data is only cleared when the place itself changed (a rename keeps it)
+  const moved = ['lat', 'lon', 'mlat', 'mlon', 'station'].some(k => String(next[k]) !== String(old[k]));
+  places[i] = next;
+  if (next.id === activeId) { S = Object.assign({}, DEF, next); if (moved) { resetActiveData(); gen++; busy = false; } persistPlaces(); renderAll(); if (moved) refresh(); }
+  else { if (moved) delete PC[next.id]; persistPlaces(); save('hw_pc', PC); }
+});
+$('#s-del').addEventListener('click', () => {
+  if (places.length < 2 || !confirm('Delete this place?')) return;
+  const id = editing.id; sheet.classList.remove('on');
+  places = places.filter(x => x.id !== id); delete PC[id];
+  if (id === activeId) { activeId = places[0].id; D = PC[activeId] || freshD(); delete PC[activeId]; applyActive(); }
+  else { persistPlaces(); save('hw_pc', PC); }
 });
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.classList.remove('on'); });
 $('#btn-help').addEventListener('click', () => help.classList.add('on'));
 $('#h-close').addEventListener('click', () => help.classList.remove('on'));
 help.addEventListener('click', e => { if (e.target === help) help.classList.remove('on'); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { sheet.classList.remove('on'); help.classList.remove('on'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { sheet.classList.remove('on'); help.classList.remove('on'); plsheet.classList.remove('on'); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { const t = D.t.fc || 0; if (Date.now() - t > 15 * 60000) refresh(); else { renderAll(); } } });
 // keep "updated X min ago" honest, and refresh a tab that has been left open
 setInterval(() => { if (document.hidden) return; renderSub(); if (Date.now() - (D.t.fc || 0) > 20 * 60000 && !busy) refresh(); }, 60000);
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 setTab(['today', 'tides', 'sea'].includes(tab) ? tab : 'today');
-rebuild(); renderAll(); refresh();
+persistPlaces(); rebuild(); renderAll(); refresh();
 window.__hw = {processForecast, buildHeadline, nowStatus, tideAt, agree, findWindows}; // for tests
 })();
 </script>
